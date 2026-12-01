@@ -26,7 +26,7 @@ long entries(const PatternState& s) {
 
 std::vector<PatternKey> topPatterns(const PatternState& exact, int count) {
     std::vector<std::pair<double, PatternKey>> scored;
-    for (const auto& [c, n] : exact.table().numerators()) scored.emplace_back(exact.table().upi(c, exact.snapshot()), c);
+    for (const auto& [c, n] : exact.table().numerators()) scored.emplace_back(exact.table().score(c, exact.snapshot()), c);
     std::sort(scored.rbegin(), scored.rend());
     std::vector<PatternKey> out;
     for (int i = 0; i < count && i < static_cast<int>(scored.size()); ++i) out.push_back(scored[i].second);

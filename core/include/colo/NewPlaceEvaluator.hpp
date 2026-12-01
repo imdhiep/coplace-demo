@@ -8,8 +8,8 @@ namespace colo {
 
 struct GainEstimate {
     PatternKey pattern;
-    double before;  // UPI without the new instance
-    double after;   // UPI with the new instance
+    double before;  // score without the new instance
+    double after;   // score with the new instance
     double gain;    // after - before
     bool joins;     // the new instance lies in a row instance of the pattern
     // Utility mass of the instances that start to participate, per feature of
@@ -25,7 +25,7 @@ struct GainEstimate {
 //  Sampled:    only sampled instances count, with their Horvitz-Thompson weights.
 //  ExactLocal: every instance within the neighbor distance of p is checked; the
 //              participation of an instance the state does not know is computed
-//              on demand. The change is then exact and only the UPI before the
+//              on demand. The change is then exact and only the score before the
 //              insertion comes from the state.
 enum class LocalChange { Sampled, ExactLocal };
 

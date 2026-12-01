@@ -1017,7 +1017,7 @@ function drawPattern(p, feats) {
   }).join('');
   $('patternCard').innerHTML = `
     <h2>2 · Pattern at ${MONTHS[$('month').value]}</h2>
-    <div class="big">UPI ${p.estimate.toFixed(3)} <span class="muted" style="font-size:13px">± ${p.bound.toFixed(3)}</span></div>
+    <div class="big">Score ${p.estimate.toFixed(3)} <span class="muted" style="font-size:13px">± ${p.bound.toFixed(3)}</span></div>
     <div class="muted">exact value ${p.exact >= 0 ? p.exact.toFixed(3) : 'not computed'}</div>
     <div style="margin-top:8px">${rows}</div>`;
 }
@@ -1036,8 +1036,8 @@ async function onMapClick(e) {
     <h2>3 · New ${FEATURES[g]} here</h2>
     <div class="big" style="color:${sign}">${fmt(r.gain, 4)} <span class="muted" style="font-size:13px">± ${r.bound.toFixed(4)}</span></div>
     <table>
-      <tr><td>UPI before</td><td class="num">${r.before.toFixed(4)}</td></tr>
-      <tr><td>UPI after</td><td class="num">${r.after.toFixed(4)}</td></tr>
+      <tr><td>Score before</td><td class="num">${r.before.toFixed(4)}</td></tr>
+      <tr><td>Score after</td><td class="num">${r.after.toFixed(4)}</td></tr>
       <tr><td>Exact change</td><td class="num">${fmt(r.exact_gain, 4)}</td></tr>
       <tr><td>Has the other types within ${CONFIG.distance} m</td><td class="num">${r.joins ? 'yes' : 'no'}</td></tr>
     </table>`;
@@ -1055,7 +1055,7 @@ async function showGainMap() {
     if (c.gain <= 0) continue;
     const a = 0.15 + 0.7 * c.gain / max;
     L.rectangle([[c.lat - dLat, c.lon - dLon], [c.lat + dLat, c.lon + dLon]],
-      {stroke: false, fillColor: '#1b8a5a', fillOpacity: a}).bindTooltip(`UPI change ${fmt(c.gain, 4)}`).addTo(overlayLayer);
+      {stroke: false, fillColor: '#1b8a5a', fillOpacity: a}).bindTooltip(`Score change ${fmt(c.gain, 4)}`).addTo(overlayLayer);
   }
   const best = cells.reduce((b, c) => c.gain > b.gain ? c : b, cells[0]);
   if (best) L.circleMarker([best.lat, best.lon], {radius: 11, color: '#111', weight: 2, fill: false}).bindTooltip('best spot').addTo(overlayLayer);
@@ -1077,7 +1077,7 @@ async function showChange() {
   $('changeCard').innerHTML = `
     <h2>4 · Why it changed, ${MONTHS[t - 1]} → ${MONTHS[t]}</h2>
     <div class="big">${fmt(r.delta, 4)}</div>
-    <div class="muted">UPI ${r.before.toFixed(3)} → ${r.after.toFixed(3)}</div>
+    <div class="muted">Score ${r.before.toFixed(3)} → ${r.after.toFixed(3)}</div>
     <div style="margin-top:8px">${parts.map(bar).join('')}</div>
     <p class="hint">Bars: estimate from the samples. Black tick: exact value.</p>
     <table>${r.top.map(c => `<tr data-lat="${c.lat}" data-lon="${c.lon}"><td>${CAUSE_LABEL[c.cause]}</td><td>${c.name}, ${c.checkins} check-ins</td><td class="num">${fmt(c.value, 4)}</td></tr>`).join('')}</table>`;

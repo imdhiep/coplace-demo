@@ -7,18 +7,18 @@
 
 namespace colo {
 
-double UpiTable::numerator(PatternKey pattern) const {
+double ScoreTable::numerator(PatternKey pattern) const {
     auto it = numerator_.find(pattern);
     return it == numerator_.end() ? 0.0 : it->second;
 }
 
-double UpiTable::denominator(PatternKey pattern, const Snapshot& snapshot) {
+double ScoreTable::denominator(PatternKey pattern, const Snapshot& snapshot) {
     double total = 0.0;
     for (int f : Pattern::decode(pattern)) total += snapshot.totalUtility(f);
     return total;
 }
 
-double UpiTable::upi(PatternKey pattern, const Snapshot& snapshot) const {
+double ScoreTable::score(PatternKey pattern, const Snapshot& snapshot) const {
     const double d = denominator(pattern, snapshot);
     return d > 0.0 ? numerator(pattern) / d : 0.0;
 }

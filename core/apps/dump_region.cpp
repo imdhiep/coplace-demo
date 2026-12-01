@@ -30,7 +30,7 @@ int main(int argc, char** argv) {
     if (ci < 0) { std::printf("center absent at t=%d\n", t); return 1; }
     const Point p = s.at(ci).location;
     const PatternState exact = ExactMiner(en).mine(s);
-    std::printf("t=%d upi=%.4f\n", t, exact.table().upi(c, s));
+    std::printf("t=%d score=%.4f\n", t, exact.table().score(c, s));
     for (int f : fs) {
         double part = 0.0;
         for (int i = 0; i < s.size(); ++i)

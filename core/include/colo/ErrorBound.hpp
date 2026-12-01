@@ -6,7 +6,7 @@ namespace colo {
 // confidence value for a quantity whose Bernstein radius has this form.
 double upperConfidence(double yHat, double scale, double log);
 
-// Bernstein bound eps(x) = sqrt(2 x L / m) + 2 L / (3 m) for a UPI value x,
+// Bernstein bound eps(x) = sqrt(2 x L / m) + 2 L / (3 m) for a score value x,
 // with L = ln(2 P T / delta) over P feature-pattern pairs and T snapshots.
 class BernsteinBound {
 public:
@@ -14,8 +14,8 @@ public:
     BernsteinBound(int samplePerFeature, double delta, int featureCount, int maxPatternSize, int snapshots);
     // Union over `events` feature-pattern pairs, e.g. the features of one pattern the user asks about.
     BernsteinBound(int samplePerFeature, double delta, double events);
-    double operator()(double upi) const;
-    // Radius at the upper confidence value of an estimated UPI.
+    double operator()(double score) const;
+    // Radius at the upper confidence value of an estimated score.
     double radiusAt(double estimate) const;
     double logTerm() const { return logTerm_; }
 

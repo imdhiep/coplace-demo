@@ -40,9 +40,9 @@ BernsteinBound::BernsteinBound(int samplePerFeature, double delta, double events
     logTerm_ = std::log(2.0 * events / delta);
 }
 
-double BernsteinBound::operator()(double upi) const {
+double BernsteinBound::operator()(double score) const {
     const double m = samplePerFeature_;
-    return std::sqrt(2.0 * upi * logTerm_ / m) + 2.0 * logTerm_ / (3.0 * m);
+    return std::sqrt(2.0 * score * logTerm_ / m) + 2.0 * logTerm_ / (3.0 * m);
 }
 
 double BernsteinBound::radiusAt(double estimate) const {

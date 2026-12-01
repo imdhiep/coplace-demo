@@ -27,20 +27,20 @@ int main(int argc, char** argv) {
         const PatternState xb = ExactMiner(eb).mine(snaps[t]), xa = ExactMiner(ea).mine(snaps[t + 1]);
         std::vector<std::pair<double, PatternKey>> top;
         for (const auto& [c, n] : xb.table().numerators())
-            if (Pattern::decode(c).size() == 2) top.emplace_back(xb.table().upi(c, snaps[t]), c);
+            if (Pattern::decode(c).size() == 2) top.emplace_back(xb.table().score(c, snaps[t]), c);
         std::sort(top.rbegin(), top.rend());
         for (int r = 0; r < perUpdate && r < static_cast<int>(top.size()); ++r) {
             const PatternKey c = top[r].second;
             const Attribution a = attributor.attribute(c, xb, xa);
             const double nb = a.byCause[static_cast<int>(Cause::Neighborhood)];
-            if (std::fabs(nb) < 0.8 * std::fabs(a.deltaUpi) || std::fabs(a.deltaUpi) < 0.01) continue;
+            if (std::fabs(nb) < 0.8 * std::fabs(a.deltaScore) || std::fabs(a.deltaScore) < 0.01) continue;
             std::vector<Contribution> cs = attributor.contributions(c, xb, xa);
             std::sort(cs.begin(), cs.end(), [](const Contribution& x, const Contribution& y) {
                 return std::fabs(x.value) > std::fabs(y.value);
             });
             const auto fs = Pattern::decode(c);
-            std::printf("t=%d pattern=%d+%d upi %.4f -> %.4f delta %.4f parts ins %.4f del %.4f util %.4f nb %.4f\n", t,
-                        fs[0], fs[1], xb.table().upi(c, snaps[t]), xa.table().upi(c, snaps[t + 1]), a.deltaUpi,
+            std::printf("t=%d pattern=%d+%d score %.4f -> %.4f delta %.4f parts ins %.4f del %.4f util %.4f nb %.4f\n", t,
+                        fs[0], fs[1], xb.table().score(c, snaps[t]), xa.table().score(c, snaps[t + 1]), a.deltaScore,
                         a.byCause[0], a.byCause[1], a.byCause[2], a.byCause[3]);
             for (int i = 0; i < 3 && i < static_cast<int>(cs.size()); ++i) {
                 const Contribution& x = cs[i];

@@ -65,11 +65,11 @@ PatternView DemoSession::pattern(int t, const std::vector<int>& features) const 
     const PatternKey c = Pattern::encode(features);
     PatternView view;
     view.features = Pattern::decode(c);
-    view.estimate = f.sampled.table().upi(c, f.snapshot);
+    view.estimate = f.sampled.table().score(c, f.snapshot);
     const BernsteinBound onePattern(config_.samplePerFeature, config_.delta, static_cast<double>(view.features.size()));
     view.bound = onePattern.radiusAt(view.estimate);
     view.listBound = bound_.radiusAt(view.estimate);
-    view.exact = f.exact ? f.exact->table().upi(c, f.snapshot) : -1.0;
+    view.exact = f.exact ? f.exact->table().score(c, f.snapshot) : -1.0;
     // Per-feature shares from the sampled participants of each feature.
     std::vector<double> part(view.features.size(), 0.0);
     for (int i = 0; i < f.snapshot.size(); ++i) {
@@ -89,7 +89,7 @@ std::vector<PatternView> DemoSession::topPatterns(int t, int feature, int count)
     const Frame& f = frame(t);
     std::vector<std::pair<double, PatternKey>> scored;
     for (const auto& [c, n] : f.sampled.table().numerators())
-        if (feature < 0 || Pattern::contains(c, feature)) scored.emplace_back(f.sampled.table().upi(c, f.snapshot), c);
+        if (feature < 0 || Pattern::contains(c, feature)) scored.emplace_back(f.sampled.table().score(c, f.snapshot), c);
     std::sort(scored.rbegin(), scored.rend());
     std::vector<PatternView> out;
     for (int i = 0; i < count && i < static_cast<int>(scored.size()); ++i)
@@ -137,8 +137,8 @@ ChangeView DemoSession::change(int t, const std::vector<int>& features, int topC
     const PatternKey c = Pattern::encode(features);
     const ChangeAttributor attributor(SeedCoordination::Persistent);
     ChangeView view;
-    view.before = b.sampled.table().upi(c, b.snapshot);
-    view.after = a.sampled.table().upi(c, a.snapshot);
+    view.before = b.sampled.table().score(c, b.snapshot);
+    view.after = a.sampled.table().score(c, a.snapshot);
     std::vector<Contribution> cs = attributor.contributions(c, b.sampled, a.sampled);
     view.parts.assign(kCauseCount, 0.0);
     view.delta = 0.0;

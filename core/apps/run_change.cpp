@@ -1,4 +1,4 @@
-// Change attribution experiment: split the UPI change of a pattern between two
+// Change attribution experiment: split the score change of a pattern between two
 // monthly snapshots into causes; exact vs. sampled with persistent seeds vs.
 // sampled with independent seeds.
 // usage: run_change DATA OUT d k m[,m...] seeds patternsPerUpdate
@@ -35,7 +35,7 @@ struct Indexed {
 std::vector<PatternKey> topPatterns(const PatternState& exact, int count) {
     std::vector<std::pair<double, PatternKey>> scored;
     for (const auto& [c, num] : exact.table().numerators())
-        scored.emplace_back(exact.table().upi(c, exact.snapshot()), c);
+        scored.emplace_back(exact.table().score(c, exact.snapshot()), c);
     std::sort(scored.rbegin(), scored.rend());
     std::vector<PatternKey> out;
     for (int i = 0; i < count && i < static_cast<int>(scored.size()); ++i) out.push_back(scored[i].second);
@@ -73,7 +73,7 @@ int main(int argc, char** argv) {
     const ChangeAttributor attributor(SeedCoordination::Persistent);
     const ChangeAttributor independentAttributor(SeedCoordination::Independent);
     auto write = [&](int t, PatternKey c, const char* method, int m, int seed, const Attribution& a) {
-        csv << t << "," << patternName(c) << "," << method << "," << m << "," << seed << "," << a.deltaUpi;
+        csv << t << "," << patternName(c) << "," << method << "," << m << "," << seed << "," << a.deltaScore;
         for (double x : a.byCause) csv << "," << x;
         csv << "\n";
     };

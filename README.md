@@ -17,11 +17,14 @@ In the demo you can
    places that opened, places that closed, places whose check-ins changed and places
    that gained or lost a neighbor, with the places that contributed most.
 
-The score of a pattern is its utility participation index (UPI): the share of all
-check-ins at places of the pattern's types that fall in places with every other type
-of the pattern within 200 m. The core estimates it from a sample of 300 places per
-type. Each place keeps the same random number in every month, so the samples of two
-months differ only where the data differ.
+The score of a pattern is the share of all check-ins at places of the pattern's
+types that fall in places with every other type of the pattern within 200 m. It
+pools over the types of the pattern the intra-utility ratio of high-utility
+co-location mining (Wang, Tran and Do, ACM TKDD 18(1), 2023,
+https://doi.org/10.1145/3617378). It is not the adaptive utility participation
+index of that paper, which takes a minimum over the types. The core estimates the
+score from a sample of 300 places per type. Each place keeps the same random number
+in every month, so the samples of two months differ only where the data differ.
 
 ## Layout
 

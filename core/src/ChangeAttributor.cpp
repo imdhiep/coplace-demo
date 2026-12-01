@@ -23,8 +23,8 @@ std::vector<Contribution> ChangeAttributor::contributions(PatternKey c, const Pa
                                                         const PatternState& after) const {
     const Snapshot& sb = before.snapshot();
     const Snapshot& sa = after.snapshot();
-    const double upiBefore = before.table().upi(c, sb);
-    const double denominatorAfter = UpiTable::denominator(c, sa);
+    const double scoreBefore = before.table().score(c, sb);
+    const double denominatorAfter = ScoreTable::denominator(c, sa);
     std::vector<Contribution> out;
     auto add = [&](int id, Cause cause, double value) {
         if (value != 0.0) out.push_back(Contribution{id, cause, value / denominatorAfter});
@@ -34,17 +34,17 @@ std::vector<Contribution> ChangeAttributor::contributions(PatternKey c, const Pa
         if (!Pattern::contains(c, o.feature)) continue;
         const int j = sb.indexOfId(o.id);
         if (j < 0) {
-            add(o.id, Cause::Inserted, weighted(after, i, c, o.utility) - upiBefore * o.utility);
+            add(o.id, Cause::Inserted, weighted(after, i, c, o.utility) - scoreBefore * o.utility);
             continue;
         }
         const double oldUtility = sb.at(j).utility;
-        add(o.id, Cause::Utility, weighted(after, i, c, o.utility - oldUtility) - upiBefore * (o.utility - oldUtility));
+        add(o.id, Cause::Utility, weighted(after, i, c, o.utility - oldUtility) - scoreBefore * (o.utility - oldUtility));
         add(o.id, Cause::Neighborhood, neighborhoodTerm(before, j, after, i, c, oldUtility));
     }
     for (int j = 0; j < sb.size(); ++j) {
         const Instance& o = sb.at(j);
         if (!Pattern::contains(c, o.feature) || sa.indexOfId(o.id) >= 0) continue;
-        add(o.id, Cause::Deleted, -weighted(before, j, c, o.utility) + upiBefore * o.utility);
+        add(o.id, Cause::Deleted, -weighted(before, j, c, o.utility) + scoreBefore * o.utility);
     }
     return out;
 }
@@ -53,7 +53,7 @@ Attribution ChangeAttributor::attribute(PatternKey c, const PatternState& before
     Attribution result;
     for (const Contribution& x : contributions(c, before, after)) {
         result.byCause[static_cast<int>(x.cause)] += x.value;
-        result.deltaUpi += x.value;
+        result.deltaScore += x.value;
     }
     return result;
 }

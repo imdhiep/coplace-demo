@@ -63,11 +63,11 @@ std::set<PatternKey> bruteParticipation(const Snapshot& s, int i) {
     return out;
 }
 
-double bruteUpi(const Snapshot& s, PatternKey c) {
+double bruteScore(const Snapshot& s, PatternKey c) {
     double num = 0.0;
     for (int i = 0; i < s.size(); ++i)
         if (Pattern::contains(c, s.at(i).feature) && bruteParticipation(s, i).count(c)) num += s.at(i).utility;
-    return num / UpiTable::denominator(c, s);
+    return num / ScoreTable::denominator(c, s);
 }
 
 void testPattern() {
@@ -129,7 +129,7 @@ void testExactMiner(std::mt19937& rng) {
     PatternState exact = ExactMiner(en).mine(s);
     for (const auto& [c, num] : exact.table().numerators()) {
         (void)num;
-        check(near(exact.table().upi(c, s), bruteUpi(s, c)), "exact UPI equals brute force");
+        check(near(exact.table().score(c, s), bruteScore(s, c)), "exact score equals brute force");
     }
 }
 
@@ -160,14 +160,14 @@ void testNewPlaceExact(std::mt19937& rng) {
         CliqueEnumerator en2(s2, grid2, kDistance, 3);
         PatternState exact2 = ExactMiner(en2).mine(s2);
         for (const GainEstimate& e : openPlace.evaluate(p, g, uq, targets)) {
-            check(near(e.before, exact.table().upi(e.pattern, s)), "gain: score before");
-            check(near(e.after, exact2.table().upi(e.pattern, s2)), "gain: score after equals re-mining");
+            check(near(e.before, exact.table().score(e.pattern, s)), "gain: score before");
+            check(near(e.after, exact2.table().score(e.pattern, s2)), "gain: score after equals re-mining");
         }
     }
 }
 
 // With an exact local change, a sampled state gives the exact change of the
-// numerator; only the UPI before the insertion is estimated.
+// numerator; only the score before the insertion is estimated.
 void testNewPlaceExactLocal(std::mt19937& rng) {
     Snapshot s(randomInstances(250, rng), kFeatures);
     GridIndex grid(s, kDistance);
@@ -185,7 +185,7 @@ void testNewPlaceExactLocal(std::mt19937& rng) {
         auto a = exactEvaluator.evaluate(p, g, 2.0, targets);
         auto b = localEvaluator.evaluate(p, g, 2.0, targets);
         for (std::size_t i = 0; i < targets.size(); ++i) {
-            const double d = UpiTable::denominator(targets[i], s);
+            const double d = ScoreTable::denominator(targets[i], s);
             check(near(a[i].after * (d + 2.0) - a[i].before * d, b[i].after * (d + 2.0) - b[i].before * d),
                   "exact local change on a sampled state");
         }
@@ -211,7 +211,7 @@ void testSamplerAndEstimator(std::mt19937& rng) {
     }
     double worst = 0.0;
     for (const auto& [c, num] : exact.table().numerators())
-        worst = std::max(worst, std::fabs(mean[c] - num) / UpiTable::denominator(c, s));
+        worst = std::max(worst, std::fabs(mean[c] - num) / ScoreTable::denominator(c, s));
     check(worst < 0.02, "Horvitz-Thompson mean close to exact (worst " + std::to_string(worst) + ")");
     // Seeds are persistent: the same id gets the same number in any snapshot.
     SeedFunction seed(42);
@@ -238,12 +238,12 @@ void testAttribution(std::mt19937& rng) {
         for (int g = f + 1; g < kFeatures; ++g) {
             const PatternKey c = Pattern::encode({f, g});
             Attribution r = attributor.attribute(c, xa, xb);
-            check(near(r.deltaUpi, xb.table().upi(c, sb) - xa.table().upi(c, sa), 1e-9), "exact delta");
+            check(near(r.deltaScore, xb.table().score(c, sb) - xa.table().score(c, sa), 1e-9), "exact delta");
             double sum = 0.0;
             for (double x : r.byCause) sum += x;
-            check(near(sum, r.deltaUpi), "parts sum to delta");
+            check(near(sum, r.deltaScore), "parts sum to delta");
         }
-    // Sampled attribution: with a fixed UPI_before, each part is unbiased. We
+    // Sampled attribution: with a fixed score_before, each part is unbiased. We
     // check the neighborhood part (the one with a joint inclusion probability)
     // by averaging over many seeds, for persistent and for independent seeds.
     const PatternKey c = Pattern::encode({0, 1});

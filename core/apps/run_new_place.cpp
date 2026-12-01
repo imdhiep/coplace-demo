@@ -46,11 +46,11 @@ std::vector<Point> candidateGrid(const Snapshot& s, const GridIndex& grid, doubl
     return out;
 }
 
-// The patterns containing g with the highest exact UPI.
+// The patterns containing g with the highest exact score.
 std::vector<PatternKey> topPatterns(const PatternState& exact, int g, int count) {
     std::vector<std::pair<double, PatternKey>> scored;
     for (const auto& [c, num] : exact.table().numerators())
-        if (Pattern::contains(c, g)) scored.emplace_back(exact.table().upi(c, exact.snapshot()), c);
+        if (Pattern::contains(c, g)) scored.emplace_back(exact.table().score(c, exact.snapshot()), c);
     std::sort(scored.rbegin(), scored.rend());
     std::vector<PatternKey> out;
     for (int i = 0; i < count && i < static_cast<int>(scored.size()); ++i) out.push_back(scored[i].second);
@@ -98,7 +98,7 @@ int main(int argc, char** argv) {
     std::fflush(stdout);
 
     std::ofstream summary(out + "/new_place_summary.csv");
-    summary << "feature,pattern,mode,exact_upi,m,seed,known,mae,max_err,spearman,top10_precision,regret,coverage,mean_bound,best_gain,best_bound\n";
+    summary << "feature,pattern,mode,exact_score,m,seed,known,mae,max_err,spearman,top10_precision,regret,coverage,mean_bound,best_gain,best_bound\n";
     std::ofstream timing(out + "/new_place_timing.csv");
     timing << "feature,method,m,seed,state_seconds,eval_seconds,candidates,known\n";
     std::ofstream raw(out + "/new_place_raw_m300_seed0.csv");
@@ -151,8 +151,8 @@ int main(int argc, char** argv) {
                     for (std::size_t i = 0; i < targets.size(); ++i) estGain[i][j] = estimates[j][i].gain;
                 }
                 const double evalTime = seconds(t0, Clock::now());
-                const BernsteinBound upiBound(m, 0.1, s.featureCount(), k, 1);
-                const GainBound gainBound(upiBound, m, 0.1,
+                const BernsteinBound scoreBound(m, 0.1, s.featureCount(), k, 1);
+                const GainBound gainBound(scoreBound, m, 0.1,
                                           static_cast<double>(candidates.size()) * targets.size() * (k - 1));
                 std::vector<std::vector<double>> bound(targets.size(), std::vector<double>(candidates.size()));
                 for (std::size_t j = 0; j < candidates.size(); ++j)
@@ -173,7 +173,7 @@ int main(int argc, char** argv) {
                     const int bestEst = eval::topIndices(estGain[i], 1)[0];
                     const double regret = exactGain[i][bestExact] - exactGain[i][bestEst];
                     summary << g << "," << patternName(targets[i]) << "," << modeName << ","
-                            << exact.table().upi(targets[i], s) << ","
+                            << exact.table().score(targets[i], s) << ","
                             << m << "," << seed << "," << est.knownCount() << "," << mae << "," << maxErr << ","
                             << eval::spearman(exactGain[i], estGain[i]) << ","
                             << eval::topKPrecision(exactGain[i], estGain[i], 10) << "," << regret << "," << covered

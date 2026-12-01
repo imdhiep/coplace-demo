@@ -27,7 +27,7 @@ std::vector<GainEstimate> NewPlaceEvaluator::evaluate(const Point& p, int featur
     for (PatternKey c : targets) {
         if (!Pattern::contains(c, feature)) fail<std::invalid_argument>("target pattern must contain the feature");
         const double numerator = state_.table().numerator(c);
-        const double denominator = UpiTable::denominator(c, snapshot);
+        const double denominator = ScoreTable::denominator(c, snapshot);
         const std::vector<int> features = Pattern::decode(c);
         std::vector<double> addedByFeature(features.size(), 0.0), addedUncertain(features.size(), 0.0);
         double added = 0.0;

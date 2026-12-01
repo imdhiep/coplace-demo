@@ -8,11 +8,11 @@
 namespace colo {
 
 // Participating utility per pattern, summed over the instances recorded so far.
-class UpiTable {
+class ScoreTable {
 public:
     void add(PatternKey pattern, double value) { numerator_[pattern] += value; }
     double numerator(PatternKey pattern) const;
-    double upi(PatternKey pattern, const Snapshot& snapshot) const;
+    double score(PatternKey pattern, const Snapshot& snapshot) const;
     static double denominator(PatternKey pattern, const Snapshot& snapshot);
     const std::unordered_map<PatternKey, double>& numerators() const { return numerator_; }
 
@@ -35,14 +35,14 @@ public:
     double inclusionProbability(int index) const { return probability_[index]; }
     bool participates(int index, PatternKey pattern) const;
     const std::vector<PatternKey>& patternsOf(int index) const { return patterns_[index]; }
-    const UpiTable& table() const { return table_; }
+    const ScoreTable& table() const { return table_; }
     int knownCount() const { return knownCount_; }
 
 private:
     const Snapshot& snapshot_;
     std::vector<double> probability_;
     std::vector<std::vector<PatternKey>> patterns_;
-    UpiTable table_;
+    ScoreTable table_;
     int knownCount_ = 0;
 };
 

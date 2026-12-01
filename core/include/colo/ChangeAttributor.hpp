@@ -10,14 +10,14 @@ enum class Cause { Inserted = 0, Deleted = 1, Utility = 2, Neighborhood = 3 };
 constexpr int kCauseCount = 4;
 
 struct Attribution {
-    double deltaUpi = 0.0;                    // UPI after - UPI before
-    std::array<double, kCauseCount> byCause{};  // parts that sum to deltaUpi
+    double deltaScore = 0.0;                    // score after - score before
+    std::array<double, kCauseCount> byCause{};  // parts that sum to deltaScore
 };
 
-// Splits the change of one pattern's UPI between two snapshots into the parts
+// Splits the change of one pattern's score between two snapshots into the parts
 // caused by inserted, deleted, utility-changed instances and by instances whose
 // participation changed because a neighbor appeared or disappeared.
-// Delta = sum_o [a'(o) - a(o) - UPI_before (u'(o) - u(o))] / D_after,
+// Delta = sum_o [a'(o) - a(o) - score_before (u'(o) - u(o))] / D_after,
 // a(o) = u(o) [o participates]. Participation terms use the Horvitz-Thompson
 // weight of the state they come from, utility terms are exact.
 //
@@ -41,7 +41,7 @@ public:
     explicit ChangeAttributor(SeedCoordination coordination = SeedCoordination::Persistent)
         : coordination_(coordination) {}
     Attribution attribute(PatternKey pattern, const PatternState& before, const PatternState& after) const;
-    // Nonzero contributions of single instances; they sum to attribute().deltaUpi.
+    // Nonzero contributions of single instances; they sum to attribute().deltaScore.
     std::vector<Contribution> contributions(PatternKey pattern, const PatternState& before,
                                             const PatternState& after) const;
 
