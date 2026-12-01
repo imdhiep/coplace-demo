@@ -1,0 +1,348 @@
+<title>CoPlace</title>
+<style>
+/*LEAFLET_CSS*/
+</style>
+<style>
+  /* Light-only demo screen: every color set explicitly so it reads the same on any host theme. */
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2430; --muted: #5b6677; --line: #dde2ea;
+    --f0: #2f6fd6; --f1: #d9822b; --f2: #2a9d6f; --pos: #1b8a5a; --neg: #c2413b; --accent: #2f6fd6;
+    --track: #eef1f5; --mapbg: #e8ebe6;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body { margin: 0; font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); display: flex; flex-direction: column; }
+  header { display: flex; align-items: baseline; gap: 12px; padding-block: 8px; padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0; }
+  header span { color: var(--muted); }
+  main { display: grid; grid-template-columns: 250px minmax(0, 1fr) 330px; flex: 1; min-height: 0; }
+  aside { background: var(--panel); padding: 12px; overflow-y: auto; border-right: 1px solid var(--line); min-width: 0; }
+  aside.right { border-right: none; border-left: 1px solid var(--line); }
+  #map { height: 100%; background: var(--mapbg); }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 14px 0 6px; }
+  h2:first-child { margin-top: 0; }
+  label { display: block; margin: 6px 0 2px; color: var(--muted); }
+  select, input[type=number] { width: 100%; padding: 4px; border: 1px solid var(--line); border-radius: 4px; font: inherit; color: var(--ink); background: var(--panel); }
+  input[type=range] { width: 100%; }
+  .modes { display: flex; gap: 4px; }
+  .modes button { flex: 1; padding: 6px 4px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 4px; cursor: pointer; font: inherit; }
+  .modes button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .card { border: 1px solid var(--line); border-radius: 6px; padding: 10px; margin-bottom: 10px; }
+  .big { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); }
+  .bar { height: 8px; background: #e9edf3; border-radius: 4px; overflow: hidden; margin: 2px 0 6px; }
+  .bar > div { height: 100%; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 3px 2px; border-bottom: 1px solid var(--line); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+  .causebar { display: grid; grid-template-columns: 104px 1fr 56px; align-items: center; gap: 6px; margin: 3px 0; }
+  .causebar .track { position: relative; height: 10px; background: var(--track); }
+  .causebar .track .zero { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #9aa5b5; }
+  .causebar .track .v { position: absolute; top: 0; bottom: 0; }
+  .causebar .track .x { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+  .num { font-variant-numeric: tabular-nums; }
+  .hint { color: var(--muted); font-size: 12px; }
+  #changeCard tr[data-lat] { cursor: pointer; }
+  #changeCard tr[data-lat]:hover td { background: var(--track); }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(246, 247, 249, .92); z-index: 2000; font-size: 14px; color: var(--ink); text-align: center; padding: 16px; }
+  #loading p { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+  @media (max-width: 900px) {
+    body { display: block; height: auto; }
+    main { grid-template-columns: 1fr; }
+    #map { height: 60vh; }
+    aside, aside.right { border: none; border-bottom: 1px solid var(--line); }
+  }
+</style>
+<div id="loading"><div><b>Loading ten months of New York check-ins…</b><p>The C++ core runs in your browser and samples every month. This takes a few seconds.</p></div></div>
+<header><h1>CoPlace</h1><span id="sub">Co-location patterns on changing POI data</span></header>
+<main>
+  <aside>
+    <h2>1 · Data and pattern</h2>
+    <label for="month">Month <b id="monthName"></b></label>
+    <input id="month" type="range" min="0" max="9" value="9">
+    <label for="fa">Type A</label><select id="fa"></select>
+    <label for="fb">Type B</label><select id="fb"></select>
+    <label for="fc">Type C (optional)</label><select id="fc"></select>
+    <p class="hint" id="params"></p>
+    <h2>Mode</h2>
+    <div class="modes">
+      <button data-mode="explore" class="on">Explore</button>
+      <button data-mode="open">Open a place</button>
+      <button data-mode="explain">Explain</button>
+    </div>
+    <div id="openControls" hidden>
+      <label for="newFeature">Type of the new place</label><select id="newFeature"></select>
+      <label for="newUtility">Its check-ins</label><input id="newUtility" type="number" min="1" value="5">
+      <p class="hint">Click the map to place it. "Show best spots" colors every location by how much the score would rise.</p>
+      <div class="modes"><button id="showMap">Show best spots</button></div>
+    </div>
+    <h2>Legend</h2>
+    <div id="legend"></div>
+  </aside>
+  <div id="map"></div>
+  <aside class="right">
+    <div class="card" id="patternCard"></div>
+    <div class="card" id="placeCard" hidden></div>
+    <div class="card" id="changeCard" hidden></div>
+  </aside>
+</main>
+<!--LEAFLET_JS-->
+<!--INLINE_DATA-->
+<script>
+// ---------- the C++ core (WebAssembly) runs in a worker ----------
+const WORKER_SRC = `
+/*COLO_JS*/
+let core = null;
+onmessage = async e => {
+  const { id, op, args } = e.data;
+  try {
+    let result;
+    if (op === 'load') {
+      core = await createColo(args.wasm);
+      result = core.load(args.venues, args.snapshots, args.featureCount, args.distance, args.samplePerFeature,
+                         args.delta);
+    } else {
+      result = core[op](...args);
+    }
+    postMessage({ id, result });
+  } catch (err) {
+    postMessage({ id, error: String(err) });
+  }
+};`;
+const worker = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' })));
+let nextId = 0;
+const waiting = new Map();
+worker.onmessage = e => {
+  const { id, result, error } = e.data;
+  const w = waiting.get(id); waiting.delete(id);
+  error ? w.reject(new Error(error)) : w.resolve(result);
+};
+const core = (op, ...args) => new Promise((resolve, reject) => {
+  const id = nextId++; waiting.set(id, { resolve, reject });
+  worker.postMessage({ id, op, args: op === 'load' ? args[0] : args });
+});
+
+async function loadInputs() {
+  const inline = id => document.getElementById(id);
+  if (inline('data-venues')) {
+    const b64 = inline('data-wasm').textContent.trim();
+    const bin = atob(b64), wasm = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) wasm[i] = bin.charCodeAt(i);
+    return { wasm, venues: inline('data-venues').textContent, snapshots: inline('data-snapshots').textContent,
+             features: inline('data-features').textContent, origin: inline('data-origin').textContent };
+  }
+  const text = p => fetch(p).then(r => { if (!r.ok) throw new Error(p); return r.text(); });
+  const [wasm, venues, snapshots, features, origin] = await Promise.all([
+    fetch('colo.wasm').then(r => r.arrayBuffer()).then(b => new Uint8Array(b)),
+    text('venues.tsv'), text('snapshots.tsv'), text('features.tsv'), text('origin.tsv')]);
+  return { wasm, venues, snapshots, features, origin };
+}
+
+// ---------- what the Python server did: names, months and coordinates ----------
+const MONTHS = ['Apr 2012', 'May 2012', 'Jun 2012', 'Jul 2012', 'Aug 2012',
+                'Sep 2012', 'Oct 2012', 'Nov 2012', 'Dec 2012', 'Jan 2013'];
+const CAUSES = ['inserted', 'deleted', 'utility', 'neighborhood'];
+const CONFIG = { distance: 200, samplePerFeature: 300, delta: 0.1, changeListLength: 8 };
+const EARTH_RADIUS = 6371000.0;
+let FEATURES = [], PROJ = null;
+
+function projection(lat0, lon0) {
+  const kx = Math.PI / 180 * EARTH_RADIUS * Math.cos(lat0 * Math.PI / 180), ky = Math.PI / 180 * EARTH_RADIUS;
+  return { lat0, lon0, toLatLon: (x, y) => [lat0 + y / ky, lon0 + x / kx], toXY: (lat, lon) => [(lon - lon0) * kx, (lat - lat0) * ky] };
+}
+const withNames = v => ({ ...v, names: v.features.map(f => FEATURES[f]) });
+
+const API = {
+  async instances(t, p) {
+    const rows = await core('instances', t, p);
+    return rows.map(o => { const [lat, lon] = PROJ.toLatLon(o.x, o.y); return { ...o, lat, lon }; });
+  },
+  async pattern(t, p) { return withNames(await core('pattern', t, p)); },
+  async openPlace(t, p, g, lat, lon, u) { const [x, y] = PROJ.toXY(lat, lon); return core('openPlace', t, p, g, x, y, u); },
+  async gainMap(t, p, g, u, spacing) {
+    const cells = await core('gainMap', t, p, g, u, spacing);
+    return cells.map(c => { const [lat, lon] = PROJ.toLatLon(c.x, c.y); return { lat, lon, gain: c.gain }; });
+  },
+  async change(t, p) {
+    const v = await core('change', t, p, CONFIG.changeListLength);
+    const obj = a => Object.fromEntries(CAUSES.map((k, i) => [k, a[i]]));
+    return { before: v.before, after: v.after, delta: v.delta, parts: obj(v.parts),
+             exact_parts: v.exact_parts ? obj(v.exact_parts) : null,
+             top: v.top.map(c => { const [lat, lon] = PROJ.toLatLon(c.x, c.y);
+               return { id: c.id, name: FEATURES[c.feature], checkins: c.checkins, cause: CAUSES[c.cause], value: c.value, lat, lon }; }) };
+  },
+};
+
+// ---------- the interface ----------
+const COLORS = ['var(--f0)', 'var(--f1)', 'var(--f2)'];
+const HEX = ['#2f6fd6', '#d9822b', '#2a9d6f'];
+const CAUSE_LABEL = {inserted: 'Opened', deleted: 'Closed', utility: 'Own check-ins', neighborhood: 'Neighbors'};
+let mode = 'explore', pointLayer, overlayLayer, newMarker, map;
+
+const $ = id => document.getElementById(id);
+const fmt = (v, d = 3) => (v >= 0 ? '' : '−') + Math.abs(v).toFixed(d);
+function selectedFeatures() { return [$('fa').value, $('fb').value, $('fc').value].filter(v => v !== '').map(Number); }
+
+function fillSelect(sel, withNone) {
+  sel.innerHTML = (withNone ? '<option value="">—</option>' : '') +
+    FEATURES.map((f, i) => `<option value="${i}">${f}</option>`).join('');
+}
+
+async function init() {
+  const inputs = await loadInputs();
+  FEATURES = inputs.features.split('\n').filter(l => l.trim()).map(l => l.split('\t')[1]);
+  const [lat0, lon0] = inputs.origin.trim().split(/\s+/).map(Number);
+  PROJ = projection(lat0, lon0);
+  map = L.map('map', {preferCanvas: true}).setView([lat0, lon0], 13);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+    {maxZoom: 20, subdomains: 'abcd', attribution: '© OpenStreetMap contributors © CARTO'}).addTo(map);
+  pointLayer = L.layerGroup().addTo(map);
+  overlayLayer = L.layerGroup().addTo(map);
+  await core('load', { wasm: inputs.wasm, venues: inputs.venues, snapshots: inputs.snapshots,
+                       featureCount: FEATURES.length, distance: CONFIG.distance,
+                       samplePerFeature: CONFIG.samplePerFeature, delta: CONFIG.delta });
+  [$('fa'), $('fb'), $('newFeature')].forEach(s => fillSelect(s, false));
+  fillSelect($('fc'), true);
+  $('fa').value = FEATURES.indexOf('Clothing Store');
+  $('fb').value = FEATURES.indexOf('Coffee Shop');
+  $('newFeature').value = FEATURES.indexOf('Coffee Shop');
+  $('month').max = MONTHS.length - 1;
+  $('params').textContent = `Neighbors within ${CONFIG.distance} m · ${CONFIG.samplePerFeature} sampled places per type · δ = ${CONFIG.delta}`;
+  ['month', 'fa', 'fb', 'fc'].forEach(id => $(id).addEventListener('change', refresh));
+  $('month').addEventListener('input', () => $('monthName').textContent = MONTHS[$('month').value]);
+  document.querySelectorAll('.modes button[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  $('showMap').addEventListener('click', showGainMap);
+  map.on('click', onMapClick);
+  await refresh();
+  $('loading').hidden = true;
+}
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.modes button[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  $('openControls').hidden = m !== 'open';
+  $('placeCard').hidden = m !== 'open';
+  $('changeCard').hidden = m !== 'explain';
+  overlayLayer.clearLayers();
+  if (newMarker) { map.removeLayer(newMarker); newMarker = null; }
+  if (m === 'explain') showChange();
+  if (m === 'open') $('placeCard').innerHTML = '<p class="hint">Click the map to open a place there.</p>';
+}
+
+async function refresh() {
+  const t = Number($('month').value);
+  $('monthName').textContent = MONTHS[t];
+  const feats = selectedFeatures();
+  if (new Set(feats).size !== feats.length) return;
+  const [points, pat] = await Promise.all([API.instances(t, feats), API.pattern(t, feats)]);
+  drawPoints(points, feats);
+  drawPattern(pat);
+  drawLegend(feats);
+  if (mode === 'explain') showChange();
+  if (mode === 'open') { overlayLayer.clearLayers(); }
+}
+
+function drawPoints(points, feats) {
+  pointLayer.clearLayers();
+  for (const p of points) {
+    const k = feats.indexOf(p.f);
+    L.circleMarker([p.lat, p.lon], {
+      radius: Math.min(9, 2.5 + Math.sqrt(p.u) / 2), color: HEX[k], weight: p.s ? 1.5 : 0.7,
+      fillColor: HEX[k], fillOpacity: p.p ? 0.85 : 0.08, opacity: p.s ? 0.95 : 0.35,
+    }).bindTooltip(`${FEATURES[p.f]} · ${p.u} check-ins${p.s ? ' · sampled' : ''}${p.p ? ' · in the pattern' : ''}`)
+      .addTo(pointLayer);
+  }
+}
+
+function drawLegend(feats) {
+  $('legend').innerHTML = feats.map((f, k) => `<div><span class="swatch" style="background:${COLORS[k]}"></span>${FEATURES[f]}</div>`).join('') +
+    '<p class="hint">Filled: sampled place that takes part in the pattern. Size: check-ins.</p>';
+}
+
+function drawPattern(p) {
+  const rows = p.names.map((n, k) => `
+    <div><span class="swatch" style="background:${COLORS[k]}"></span>${n}
+      <span class="muted">· share of its check-ins near the others</span></div>
+    <div class="bar"><div style="width:${(100 * Math.min(1, p.feature_share[k])).toFixed(1)}%;background:${COLORS[k]}"></div></div>`).join('');
+  $('patternCard').innerHTML = `
+    <h2>2 · Pattern at ${MONTHS[$('month').value]}</h2>
+    <div class="big">UPI ${p.estimate.toFixed(3)} <span class="muted" style="font-size:13px">± ${p.bound.toFixed(3)}</span></div>
+    <div class="muted">exact value ${p.exact >= 0 ? p.exact.toFixed(3) : 'not computed'}</div>
+    <div style="margin-top:8px">${rows}</div>`;
+}
+
+async function onMapClick(e) {
+  if (mode !== 'open') return;
+  const feats = selectedFeatures(), g = Number($('newFeature').value);
+  if (!feats.includes(g)) { $('placeCard').innerHTML = '<p class="hint">The new place must be of one of the pattern\'s types.</p>'; return; }
+  const t = Number($('month').value), u = Number($('newUtility').value);
+  const r = await API.openPlace(t, feats, g, e.latlng.lat, e.latlng.lng, u);
+  if (newMarker) map.removeLayer(newMarker);
+  newMarker = L.circleMarker(e.latlng, {radius: 9, color: '#111', weight: 2, fillColor: HEX[feats.indexOf(g)], fillOpacity: 1}).addTo(map);
+  L.circle(e.latlng, {radius: CONFIG.distance, color: '#111', weight: 1, dashArray: '4 4', fill: false}).addTo(overlayLayer);
+  const sign = r.gain >= 0 ? 'var(--pos)' : 'var(--neg)';
+  $('placeCard').innerHTML = `
+    <h2>3 · New ${FEATURES[g]} here</h2>
+    <div class="big" style="color:${sign}">${fmt(r.gain, 4)} <span class="muted" style="font-size:13px">± ${r.bound.toFixed(4)}</span></div>
+    <table>
+      <tr><td>UPI before</td><td class="num">${r.before.toFixed(4)}</td></tr>
+      <tr><td>UPI after</td><td class="num">${r.after.toFixed(4)}</td></tr>
+      <tr><td>Exact change</td><td class="num">${fmt(r.exact_gain, 4)}</td></tr>
+      <tr><td>Has the other types within ${CONFIG.distance} m</td><td class="num">${r.joins ? 'yes' : 'no'}</td></tr>
+    </table>`;
+}
+
+async function showGainMap() {
+  const feats = selectedFeatures(), g = Number($('newFeature').value);
+  if (!feats.includes(g)) return;
+  const t = Number($('month').value), u = Number($('newUtility').value);
+  const cells = await API.gainMap(t, feats, g, u, CONFIG.distance);
+  overlayLayer.clearLayers();
+  const max = Math.max(...cells.map(c => c.gain), 1e-9);
+  const half = CONFIG.distance / 2, dLat = half / 111320, dLon = half / (111320 * Math.cos(PROJ.lat0 * Math.PI / 180));
+  for (const c of cells) {
+    if (c.gain <= 0) continue;
+    const a = 0.15 + 0.7 * c.gain / max;
+    L.rectangle([[c.lat - dLat, c.lon - dLon], [c.lat + dLat, c.lon + dLon]],
+      {stroke: false, fillColor: '#1b8a5a', fillOpacity: a}).bindTooltip(`UPI change ${fmt(c.gain, 4)}`).addTo(overlayLayer);
+  }
+  const best = cells.reduce((b, c) => c.gain > b.gain ? c : b, cells[0]);
+  if (best) L.circleMarker([best.lat, best.lon], {radius: 11, color: '#111', weight: 2, fill: false}).bindTooltip('best spot').addTo(overlayLayer);
+}
+
+async function showChange() {
+  const t = Number($('month').value);
+  if (t === 0) { $('changeCard').innerHTML = '<p class="hint">Pick a later month: the change from the previous month is explained.</p>'; return; }
+  const r = await API.change(t - 1, selectedFeatures());
+  const parts = Object.entries(r.parts);
+  const scale = Math.max(...parts.map(([, v]) => Math.abs(v)), ...(r.exact_parts ? Object.values(r.exact_parts).map(Math.abs) : []), 1e-9);
+  const bar = ([k, v]) => {
+    const w = 50 * Math.abs(v) / scale, left = v >= 0 ? 50 : 50 - w;
+    const ex = r.exact_parts ? `<div class="x" style="left:${50 + 50 * r.exact_parts[k] / scale}%"></div>` : '';
+    return `<div class="causebar"><span>${CAUSE_LABEL[k]}</span>
+      <div class="track"><div class="zero"></div><div class="v" style="left:${left}%;width:${w}%;background:${v >= 0 ? 'var(--pos)' : 'var(--neg)'}"></div>${ex}</div>
+      <span class="num">${fmt(v, 4)}</span></div>`;
+  };
+  $('changeCard').innerHTML = `
+    <h2>4 · Why it changed, ${MONTHS[t - 1]} → ${MONTHS[t]}</h2>
+    <div class="big">${fmt(r.delta, 4)}</div>
+    <div class="muted">UPI ${r.before.toFixed(3)} → ${r.after.toFixed(3)}</div>
+    <div style="margin-top:8px">${parts.map(bar).join('')}</div>
+    <p class="hint">Bars: estimate from the samples. Black tick: exact value.</p>
+    <table>${r.top.map(c => `<tr data-lat="${c.lat}" data-lon="${c.lon}"><td>${CAUSE_LABEL[c.cause]}</td><td>${c.name}, ${c.checkins} check-ins</td><td class="num">${fmt(c.value, 4)}</td></tr>`).join('')}</table>`;
+  overlayLayer.clearLayers();
+  for (const c of r.top)
+    L.circleMarker([c.lat, c.lon], {radius: 10, color: c.value >= 0 ? '#1b8a5a' : '#c2413b', weight: 3, fill: false})
+      .bindTooltip(`${CAUSE_LABEL[c.cause]} ${fmt(c.value, 4)}`).addTo(overlayLayer);
+  document.querySelectorAll('#changeCard tr[data-lat]').forEach(tr =>
+    tr.addEventListener('click', () => map.setView([Number(tr.dataset.lat), Number(tr.dataset.lon)], 16)));
+}
+
+init().catch(err => {
+  $('loading').innerHTML = `<div><b>The demo could not start.</b><p>${String(err.message || err)}. Reload the page to try again.</p></div>`;
+});
+</script>
