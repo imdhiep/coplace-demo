@@ -719,6 +719,15 @@ svg.leaflet-image-layer.leaflet-interactive path {
   #changeCard tr[data-lat]:hover td { background: var(--track); }
   #loading { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(246, 247, 249, .92); z-index: 2000; font-size: 14px; color: var(--ink); text-align: center; padding: 16px; }
   #loading p { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+  /* Figure mode (link ending in #figure): numbered dashed frames around the panels,
+     for screenshots in the paper. */
+  :root { --mark: #e0312b; }
+  body.figure .panel { position: relative; outline: 2px dashed var(--mark); outline-offset: -5px; }
+  body.figure .card.panel { border-color: transparent; }
+  body.figure .panel::after {
+    content: attr(data-panel); position: absolute; top: 6px; right: 10px;
+    font: 700 22px/1 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--mark);
+  }
   @media (max-width: 900px) {
     body { display: block; height: auto; }
     main { grid-template-columns: 1fr; }
@@ -729,7 +738,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <div id="loading"><div><b>Loading ten months of New York check-ins…</b><p>The C++ core runs in your browser and samples every month. This takes a few seconds.</p></div></div>
 <header><h1>CoPlace</h1><span id="sub">Co-location patterns on changing POI data</span></header>
 <main>
-  <aside>
+  <aside class="panel" data-panel="1">
     <h2>1 · Data and pattern</h2>
     <label for="month">Month <b id="monthName"></b></label>
     <input id="month" type="range" min="0" max="9" value="9">
@@ -754,9 +763,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
   </aside>
   <div id="map"></div>
   <aside class="right">
-    <div class="card" id="patternCard"></div>
-    <div class="card" id="placeCard" hidden></div>
-    <div class="card" id="changeCard" hidden></div>
+    <div class="card panel" data-panel="2" id="patternCard"></div>
+    <div class="card panel" data-panel="3" id="placeCard" hidden></div>
+    <div class="card panel" data-panel="4" id="changeCard" hidden></div>
   </aside>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
@@ -972,7 +981,7 @@ async function refresh() {
   if (new Set(feats).size !== feats.length) return;
   const [points, pat] = await Promise.all([API.instances(t, feats), API.pattern(t, feats)]);
   drawPoints(points, feats);
-  drawPattern(pat);
+  drawPattern(pat, feats);
   drawLegend(feats);
   if (mode === 'explain') showChange();
   if (mode === 'open') { overlayLayer.clearLayers(); }
@@ -995,11 +1004,16 @@ function drawLegend(feats) {
     '<p class="hint">Filled: sampled place that takes part in the pattern. Size: check-ins.</p>';
 }
 
-function drawPattern(p) {
-  const rows = p.names.map((n, k) => `
-    <div><span class="swatch" style="background:${COLORS[k]}"></span>${n}
+// The core returns the pattern's types in index order. Colors follow the order
+// in which the user picked the types, as on the map and in the legend.
+function drawPattern(p, feats) {
+  const rows = p.names.map((n, k) => {
+    const color = COLORS[feats.indexOf(p.features[k])];
+    return `
+    <div><span class="swatch" style="background:${color}"></span>${n}
       <span class="muted">· share of its check-ins near the others</span></div>
-    <div class="bar"><div style="width:${(100 * Math.min(1, p.feature_share[k])).toFixed(1)}%;background:${COLORS[k]}"></div></div>`).join('');
+    <div class="bar"><div style="width:${(100 * Math.min(1, p.feature_share[k])).toFixed(1)}%;background:${color}"></div></div>`;
+  }).join('');
   $('patternCard').innerHTML = `
     <h2>2 · Pattern at ${MONTHS[$('month').value]}</h2>
     <div class="big">UPI ${p.estimate.toFixed(3)} <span class="muted" style="font-size:13px">± ${p.bound.toFixed(3)}</span></div>
@@ -1073,6 +1087,10 @@ async function showChange() {
   document.querySelectorAll('#changeCard tr[data-lat]').forEach(tr =>
     tr.addEventListener('click', () => map.setView([Number(tr.dataset.lat), Number(tr.dataset.lon)], 16)));
 }
+
+function applyFigureMode() { document.body.classList.toggle('figure', location.hash === '#figure'); }
+window.addEventListener('hashchange', applyFigureMode);
+applyFigureMode();
 
 init().catch(err => {
   $('loading').innerHTML = `<div><b>The demo could not start.</b><p>${String(err.message || err)}. Reload the page to try again.</p></div>`;
