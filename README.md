@@ -60,8 +60,8 @@ python3 web/build_pages.py --standalone # also writes build/CoPlace_demo.html
 
 To try the site locally, serve `docs/` over HTTP, for example with
 `python3 -m http.server --directory docs`, and open http://localhost:8000.
-`build/CoPlace_demo.html` is one file with everything inlined that also opens
-straight from disk.
+`build/CoPlace_demo.html` is one file with everything inlined. OpenStreetMap does
+not serve map tiles to a page opened straight from disk, so serve it over HTTP too.
 
 ## Data
 
@@ -86,5 +86,5 @@ cd core/build && mkdir -p ../../results
 
 ## Credits
 
-Map tiles © OpenStreetMap contributors © CARTO. Maps drawn with Leaflet
+Map tiles © OpenStreetMap contributors. Maps drawn with Leaflet
 (BSD 2-Clause, see `web/vendor/LICENSE-leaflet.txt`).
