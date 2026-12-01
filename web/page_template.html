@@ -55,6 +55,7 @@
   :root { --mark: #e0312b; }
   body.figure .panel { position: relative; outline: 2px dashed var(--mark); outline-offset: -5px; }
   body.figure .card.panel { border-color: transparent; }
+  body.figure .panel h2:first-child { padding-right: 24px; }
   body.figure .panel::after {
     content: attr(data-panel); position: absolute; top: 6px; right: 10px;
     font: 700 22px/1 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--mark);
